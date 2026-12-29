@@ -64,12 +64,108 @@ function selectCode() {
   code.setSelectionRange(0, code.value.length)
 }
 
+function progress(title,message,percent) {
+  el('code-heading').textContent=title
+  el('status').textContent=message
+  el('ready').hidden=true
+  el('refresh').hidden=true
+  el('meter').hidden=percent==null
+  if(percent!=null) el('meter').value=percent
+}
+async function request(path,timeout,consume) {
+  const controller = new AbortController()
+  const timer = setTimeout(()=>controller.abort(),timeout)
+  try {
+    const response = await fetch(path,{signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'})
+    if(!response.ok) throw Error('network')
+    return await consume(response)
+  } finally { clearTimeout(timer) }
+}
+async function install(session){
+  const vault=self.BlogPOVault
+  const size=session.manifest.bytes
+  const mb=(size/1048576).toFixed(1).replace('.',',')
+  const show=p=>progress('Загружаем игры',p+'% из '+mb+' МБ. Оставь BlogPO открытым.',p)
+  show(0)
+  const data=await request('./bundle-'+session.entry.id+'.bin',240000,async response=>{
+    if(!response.body?.getReader) return response.arrayBuffer()
+    const reader=response.body.getReader()
+    const bytes=new Uint8Array(size)
+    let offset=0,last=0
+    while(true){
+      const {value,done}=await reader.read()
+      if(done) break
+      bytes.set(value,offset)
+      offset+=value.length
+      const pct=Math.floor(offset*100/size)
+      if(pct!==last){show(pct);last=pct}
+    }
+    if(offset!==size) throw Error('incomplete')
+    return bytes.buffer
+  })
+  progress('Проверяем файлы','Почти готово…',100)
+  await vault.save(session,data)
+}
+async function connect() {
+  const sw=navigator.serviceWorker
+  if(!sw) throw Error('worker')
+  let timer
+  try {
+    await Promise.race([
+      (async()=>{
+        await sw.register('./worker.js',{scope:'./',updateViaCache:'none'})
+        await sw.ready
+        if(!sw.controller){
+          await new Promise(resolve=>sw.addEventListener('controllerchange',resolve,{once:true}))
+        }
+      })(),
+      new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('worker')),25000)})
+    ])
+  } finally {clearTimeout(timer)}
+}
+async function launch() {
+  const vault=self.BlogPOVault
+  const previous=await vault.read('current')
+  let offer
+  try{
+    offer=await request('./edition.json?check='+Date.now(),previous?5000:20000,r=>r.json())
+  }catch(e){
+    if(!previous) throw e
+    offer=previous
+  }
+  const session=await vault.unlock(offer)
+  if(!session) return false
+  progress('Открываем BlogPO','Готовим игры на этом iPhone…')
+  await connect()
+  if(previous?.id!==offer.id || !(await vault.read(offer.id+'/index.html'))) await install(session)
+  progress('Открываем BlogPO','Запускаем меню игр…')
+  const ready=await request('./play/index.html?check='+Date.now(),15000,r=>r.headers.get('X-BlogPO-Package'))
+  if(ready!==offer.id) throw Error('worker')
+  location.replace('./play/')
+  return true
+}
+
 async function enroll() {
   el('install').hidden = true
   el('device').hidden = false
   el('refresh').onclick = () => location.replace('./?check=' + Date.now())
   try {
     const code = await deviceCode()
+    if(!self.BlogPOVault){
+      if(!location.search.includes('upgrade=')) return location.replace('./?upgrade='+Date.now())
+      throw Error('reload')
+    }
+    try {
+      if(await launch()) return
+    } catch (e) {
+      const storage=e?.name==='QuotaExceededError'
+      progress(storage?'Мало места':'Не удалось открыть игру',storage?
+        'Освободи место на iPhone. Сохрани значок BlogPO и данные сайта.':
+        'Проверь интернет и повтори запуск. Если это не поможет, закрой BlogPO и открой с экрана «Домой».')
+      el('refresh').textContent='Повторить запуск'
+      el('refresh').hidden=false
+      return
+    }
     el('status').textContent = 'Скопируй код и отправь его в чат, где мы настраиваем BlogPO.'
     el('code').value = code
     el('code').onclick = selectCode
