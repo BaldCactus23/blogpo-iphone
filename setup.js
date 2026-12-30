@@ -85,7 +85,7 @@ async function install(session){
   const vault=self.BlogPOVault
   const size=session.manifest.bytes
   const mb=(size/1048576).toFixed(1).replace('.',',')
-  const show=p=>progress('Загружаем игры',p+'% из '+mb+' МБ. Оставь BlogPO открытым.',p)
+  const show=p=>progress('Загружаем игры',p+'% из '+mb+' МБ. Не закрывай Cactus Land.',p)
   show(0)
   const data=await request('./bundle-'+session.entry.id+'.bin',240000,async response=>{
     if(!response.body?.getReader) return response.arrayBuffer()
@@ -135,10 +135,10 @@ async function launch() {
   }
   const session=await vault.unlock(offer)
   if(!session) return false
-  progress('Открываем BlogPO','Готовим игры на этом iPhone…')
+  progress('Открываем Cactus Land','Готовим игры на этом iPhone…')
   await connect()
   if(previous?.id!==offer.id || !(await vault.read(offer.id+'/index.html'))) await install(session)
-  progress('Открываем BlogPO','Запускаем меню игр…')
+  progress('Открываем Cactus Land','Запускаем меню игр…')
   const ready=await request('./play/index.html?check='+Date.now(),15000,r=>r.headers.get('X-BlogPO-Package'))
   if(ready!==offer.id) throw Error('worker')
   location.replace('./play/')
@@ -160,13 +160,13 @@ async function enroll() {
     } catch (e) {
       const storage=e?.name==='QuotaExceededError'
       progress(storage?'Мало места':'Не удалось открыть игру',storage?
-        'Освободи место на iPhone. Сохрани значок BlogPO и данные сайта.':
-        'Проверь интернет и повтори запуск. Если это не поможет, закрой BlogPO и открой с экрана «Домой».')
+        'Освободи место на iPhone. Сохрани значок Cactus Land и данные сайта.':
+        'Проверь интернет и повтори запуск. Если это не поможет, закрой Cactus Land и открой с экрана «Домой».')
       el('refresh').textContent='Повторить запуск'
       el('refresh').hidden=false
       return
     }
-    el('status').textContent = 'Скопируй код и отправь его в чат, где мы настраиваем BlogPO.'
+    el('status').textContent = 'Скопируй код и отправь его в чат, где мы настраиваем Cactus Land.'
     el('code').value = code
     el('code').onclick = selectCode
     el('ready').hidden = false
@@ -174,14 +174,14 @@ async function enroll() {
       try {
         await navigator.clipboard.writeText(code)
         el('copy').querySelector('span').textContent = 'Код скопирован'
-        el('feedback').textContent = 'Вставь код в чат. После подтверждения снова открой BlogPO с этого значка.'
+        el('feedback').textContent = 'Вставь код в чат. После подтверждения снова открой Cactus Land с этого значка.'
       } catch {
         selectCode()
         el('feedback').textContent = 'Код выделен. Нажми «Скопировать» в меню iPhone и вставь его в чат.'
       }
     }
   } catch {
-    el('status').textContent = 'Не удалось прочитать или сохранить ключ. Закрой BlogPO, проверь свободное место и попробуй снова. Сохрани значок и данные сайта.'
+    el('status').textContent = 'Не удалось прочитать или сохранить ключ. Закрой Cactus Land, проверь свободное место и попробуй снова. Сохрани значок и данные сайта.'
     el('refresh').textContent = 'Повторить'
   }
   el('refresh').hidden = false

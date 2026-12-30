@@ -7,7 +7,7 @@
 body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;
 background:radial-gradient(circle at 22% 18%,#fff8 0 6%,transparent 6.2%),radial-gradient(circle at 85% 24%,#fff6 0 3%,transparent 3.2%),linear-gradient(165deg,#fff1f7,#ffdaeb 45%,#e9ddff)}
 main{width:min(100%,462px);padding:24px 18px 30px;padding:calc(22px + env(safe-area-inset-top)) max(17px,env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) max(17px,env(safe-area-inset-left));text-align:center}
-.brand{font-size:35px;font-weight:900;letter-spacing:-2.2px;line-height:1.15;display:inline-block;position:relative;color:#9e346c;text-shadow:0 2px white}
+.brand{font-size:35px;font-weight:900;letter-spacing:-2.2px;line-height:1.15;display:inline-block;position:relative;color:#147865;text-shadow:0 2px white}
 .brand span{color:#ef357a}
 .brand svg{position:absolute;width:24px;right:-18px;top:-7px;transform:rotate(17deg)}
 .hero{margin:31px auto -40px;position:relative;width:96px;aspect-ratio:1;z-index:1}
